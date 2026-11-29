@@ -213,7 +213,7 @@ async function fetchFirst(urls, onProgress) {
         chunks.push(value); got += value.length; onProgress(got, total);
       }
       if (total && got !== total) throw new Error('thiếu dữ liệu');
-      return { chunks, got, type: res.headers.get('content-type') || '' };
+      return { chunks, got, type: res.headers.get('content-type') || '', url };
     } catch (e) { lastErr = e; onProgress(-1); await sleep(600); }
   }
   throw lastErr;
@@ -227,10 +227,16 @@ async function download(note, i, li) {
   const setBar = (r) => { bar.style.width = (r * 100).toFixed(1) + '%'; };
   btn.disabled = true; st.className = 'st'; st.textContent = 'Đang tải…'; li.querySelector('.bar').hidden = false; setBar(0);
   const base = fileName(note, i);
+  // Luồng _259 là bản có logo. CDN của bản gốc hay lỗi mạng chập chờn, nên thử các link không logo
+  // thêm một vòng nữa trước khi phải dùng bản có logo.
+  const isWm = (u) => /_259\.mp4/.test(u);
+  const all = [m.url, ...(m.fallback || [])];
+  const clean = all.filter((u) => !isWm(u));
+  const order = m.origin ? [...clean, ...clean, ...all.filter(isWm)] : all;
   let file;
   try {
-    file = await fetchFirst([m.url, ...(m.fallback || [])], (got, total) => {
-      if (got < 0) { st.textContent = 'Đang thử link dự phòng…'; return; }
+    file = await fetchFirst(order, (got, total) => {
+      if (got < 0) { st.textContent = 'Mạng tới máy chủ video bị lỗi, đang thử lại link khác…'; return; }
       if (total) { setBar(got / total); st.textContent = `Đang tải… ${MB(got)} / ${MB(total)} MB`; }
     });
   } catch {
@@ -249,7 +255,11 @@ async function download(note, i, li) {
   if (codec !== 'hvc1' && codec !== 'hev1') {
     // Đã là H.264 (hoặc không nhận ra): lưu luôn với đuôi .mp4.
     saveBlob(new Blob([u8], { type: 'video/mp4' }), `${base}.mp4`);
-    st.className = 'st ok'; st.textContent = `✔ Đã tải ${MB(u8.length)} MB`; setBar(1);
+    if (m.origin && isWm(file.url)) {
+      st.className = 'st err';
+      st.textContent = `⚠ Không tải được bản gốc (mạng tới máy chủ video bị lỗi) nên đã tải bản dự phòng CÓ LOGO (${MB(u8.length)} MB). Bấm Tải về lần nữa để thử lại bản gốc.`;
+    } else { st.className = 'st ok'; st.textContent = `✔ Đã tải ${MB(u8.length)} MB`; }
+    setBar(1);
     btn.disabled = false; return true;
   }
 
