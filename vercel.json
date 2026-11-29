@@ -8,7 +8,7 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.xhscdn.com https://*.rednotecdn.com https://*.xiaohongshu.com; media-src 'self' blob: https://*.xhscdn.com https://*.rednotecdn.com; connect-src 'self' https://*.xhscdn.com https://*.rednotecdn.com https://*.xiaohongshu.com; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.xhscdn.com https://*.rednotecdn.com https://*.xiaohongshu.com; media-src 'self' blob: https://*.xhscdn.com https://*.rednotecdn.com; connect-src 'self' https://*.xhscdn.com https://*.rednotecdn.com https://*.xiaohongshu.com https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" },
         { "key": "Referrer-Policy", "value": "no-referrer" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },

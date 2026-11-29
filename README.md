@@ -5,6 +5,7 @@ Bản web công khai của tool. Người dùng dán link rồi bấm tải, dù
 ```
 rednote-web/
 ├── public/index.html   ← giao diện (trang duy nhất)
+├── public/vendor/ffmpeg/ ← ffmpeg.wasm (MIT) để chuyển H.265 → H.264 trên trình duyệt
 ├── api/parse.js        ← API phân tích link cho giao diện web (Vercel Function)
 ├── api/info.js         ← API công khai GET /api/info?url=... trả JSON thông tin bài
 ├── api/config.js       ← cấu hình công khai (Turnstile site key)
@@ -150,7 +151,8 @@ Nhớ mã hoá URL (`encodeURIComponent`) khi truyền vào tham số `url`. K�
 ```
 
 - `type`: `video` hoặc `normal` (bài ảnh). Với bài ảnh, `video` là `null`, `images` chứa từng ảnh `{url, fallback, width, height}`, `thumbnail` là ảnh đầu tiên.
-- `video.url` là bản gốc chất lượng cao nhất; nếu không tải được thì thử `fallback` hoặc `streams`.
+- `video.url` là bản gốc chất lượng cao nhất, không logo, thường nén **H.265 (HEVC)** và không có đuôi file: hãy lưu với đuôi `.mp4`. Nhiều máy Windows không phát được H.265 nếu chưa cài codec; muốn mở được mọi nơi thì phải tự chuyển sang H.264 (ví dụ `ffmpeg -i in -c:v libx264 -c:a aac out.mp4`).
+- `video.fallback`: các host khác của cùng file gốc, sau cùng là bản stream (đã nén lại, có thể có logo).
 - Lỗi trả về `{"error": "..."}` với mã 400 (link sai / bài không đọc được), 429 (gọi quá nhanh, xem header `retry-after`), 502/503 (Rednote lỗi hoặc đang chặn).
 - Dùng chung giới hạn tần suất theo IP và bộ đệm với giao diện web, nhưng **không** qua Turnstile. Link CDN có thể hết hạn sau một thời gian, nên dùng hoặc tải sớm.
 
@@ -161,6 +163,7 @@ Nhớ mã hoá URL (`encodeURIComponent`) khi truyền vào tham số `url`. K�
 2. Máy chủ mở trang bài viết bằng User-Agent điện thoại (không cần đăng nhập), rồi đọc `window.__INITIAL_STATE__`. Mỗi bước chuyển hướng chỉ được đi tới `rednote.com`, `xiaohongshu.com` hoặc `xhslink.com`.
 3. Máy chủ trả về danh sách link file trên CDN (`sns-video-bd.xhscdn.com/<originVideoKey>`, `sns-img-bd.xhscdn.com/<fileId>`, …).
 4. **Trình duyệt người dùng tự tải file từ CDN** (CDN cho phép CORS `*`). Máy chủ không truyền video nên gần như không tốn băng thông.
+5. Nếu video là H.265, trang tự chuyển sang H.264 bằng ffmpeg.wasm **ngay trên máy người dùng** rồi mới lưu `.mp4`. Lõi ffmpeg (~32 MB) tải từ `cdn.jsdelivr.net` lần đầu rồi được trình duyệt lưu đệm. Tốc độ khoảng 2–3 giây xử lý cho mỗi giây video 1080p trên máy tính (chậm hơn trên điện thoại); người dùng có thể bấm "Bỏ qua, lưu bản gốc H.265". CSP trong `vercel.json` đã cho phép `'wasm-unsafe-eval'` và `cdn.jsdelivr.net` cho việc này.
 
 Khi Rednote đổi cấu trúc trang, thường chỉ cần sửa `findNote` / `buildMedia` trong `lib/core.js`.
 

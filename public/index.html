@@ -80,11 +80,11 @@
   <details><summary>Hỗ trợ những link nào?</summary>
     <p><code>xhslink.com/…</code> (link rút gọn từ app), <code>rednote.com/discovery/item/…</code>, <code>rednote.com/explore/…</code>, <code>xiaohongshu.com/explore/…</code>, và nguyên đoạn chữ chia sẻ có chứa link. Hãy giữ nguyên phần <code>xsec_token</code> trong link.</p></details>
   <details><summary>Video tải về không mở được?</summary>
-    <p>Video gốc thường dùng chuẩn nén H.265 (HEVC): nét hơn và nhẹ hơn. Trên Windows, hãy mở bằng VLC hoặc cài "HEVC Video Extensions" từ Microsoft Store, hoặc tải bản H264 (nhãn "phụ").</p></details>
+    <p>Video gốc của Rednote dùng chuẩn nén H.265 (HEVC), nhiều máy Windows không phát được. Khi bấm <i>Tải về</i>, trang sẽ tự chuyển sang H.264 ngay trên trình duyệt của bạn để file <code>.mp4</code> mở được ở mọi nơi. Lần đầu phải tải bộ chuyển đổi khoảng 32 MB, video dài hoặc trên điện thoại sẽ chuyển lâu hơn. Nếu bấm "Bỏ qua, lưu bản gốc H.265" thì hãy mở bằng VLC hoặc cài "HEVC Video Extensions" từ Microsoft Store.</p></details>
   <details><summary>Trên iPhone lưu vào Ảnh thế nào?</summary>
     <p>Sau khi bấm <i>Tải về</i>, file nằm trong app <b>Tệp</b> (Files) → Tải về. Mở file → nút Chia sẻ → <b>Lưu video / Lưu hình ảnh</b>. Hoặc bấm <i>Mở</i>, nhấn giữ video hoặc ảnh rồi chọn Lưu.</p></details>
   <details><summary>Có lưu lại dữ liệu của tôi không?</summary>
-    <p>Không. Máy chủ chỉ đọc trang bài viết công khai để lấy link file. File được trình duyệt của bạn tải <b>trực tiếp</b> từ máy chủ của Rednote, không đi qua và không lưu trên trang này. Trang không dùng cookie, không yêu cầu đăng nhập.</p></details>
+    <p>Không. Máy chủ chỉ đọc trang bài viết công khai để lấy link file. File được trình duyệt của bạn tải <b>trực tiếp</b> từ máy chủ của Rednote, không đi qua và không lưu trên trang này. Việc chuyển sang H.264 cũng diễn ra ngay trên máy bạn. Trang không dùng cookie, không yêu cầu đăng nhập.</p></details>
   <details><summary>Báo "quá nhanh" hoặc "bị giới hạn tạm thời"?</summary>
     <p>Để tránh bị Rednote chặn, mỗi người chỉ phân tích được vài link mỗi phút. Đợi một chút rồi thử lại.</p></details>
 
@@ -133,12 +133,76 @@ function extOf(type, fallback) {
   return fallback;
 }
 
-// Tải file trực tiếp từ CDN (CORS cho phép) → lưu với tên đẹp. Thử link dự phòng nếu lỗi.
-async function download(note, i, li) {
-  const m = note.media[i];
-  const st = li.querySelector('.st'), bar = li.querySelector('.bar > i'), btn = li.querySelector('button');
-  btn.disabled = true; st.className = 'st'; st.textContent = 'Đang tải…'; li.querySelector('.bar').hidden = false;
-  for (const url of [m.url, ...(m.fallback || [])]) {
+const MB = (n) => (n / 1048576).toFixed(1);
+function saveBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+}
+
+// ---- Đọc nhanh cấu trúc MP4/MOV để biết codec video (hvc1/hev1 = H.265, avc1 = H.264) ----
+function videoCodec(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const tag = (o) => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+  let codec = '';
+  (function walk(s, e) {
+    for (let p = s; p + 8 <= e && !codec;) {
+      let size = dv.getUint32(p), h = 8; const type = tag(p + 4);
+      if (size === 1) { size = Number(dv.getBigUint64(p + 8)); h = 16; } else if (size === 0) size = e - p;
+      if (size < 8 || p + size > e) return;
+      if (type === 'stsd') { const c = tag(p + h + 12); if (/^(hvc1|hev1|avc1|avc3|av01|vp09)$/.test(c)) codec = c; }
+      else if (/^(moov|trak|mdia|minf|stbl)$/.test(type)) walk(p + h, p + size);
+      p += size;
+    }
+  })(0, u8.length);
+  return codec;
+}
+
+// ---- Chuyển H.265 → H.264 ngay trong trình duyệt (ffmpeg.wasm), để file mở được trên mọi máy ----
+const FF_CORE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
+let ffPromise = null, ffQueue = Promise.resolve();
+function getFFmpeg() {
+  if (!ffPromise) ffPromise = (async () => {
+    const { FFmpeg } = await import('/vendor/ffmpeg/index.js');
+    const ff = new FFmpeg();
+    await ff.load({ coreURL: `${FF_CORE}/ffmpeg-core.js`, wasmURL: `${FF_CORE}/ffmpeg-core.wasm` });
+    return ff;
+  })().catch((e) => { ffPromise = null; throw e; });
+  return ffPromise;
+}
+function stopFFmpeg() { if (ffPromise) { const p = ffPromise; ffPromise = null; p.then((ff) => ff.terminate(), () => {}); } }
+
+/** Trả về Uint8Array MP4 H.264. Các lần chuyển chạy lần lượt (một lõi ffmpeg). */
+function toH264(u8, onStage) {
+  const run = async () => {
+    onStage('load');
+    const ff = await getFFmpeg();
+    const onP = ({ progress }) => onStage('progress', Math.min(1, Math.max(0, progress || 0)));
+    ff.on('progress', onP);
+    try {
+      onStage('progress', 0);
+      await ff.writeFile('in', u8.slice()); // bản sao: writeFile chuyển quyền sở hữu buffer sang worker
+      const code = await ff.exec([
+        '-i', 'in', '-map', '0:v:0', '-map', '0:a:0?',
+        '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p',
+        '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', 'out.mp4',
+      ]);
+      if (code !== 0) throw new Error('ffmpeg trả mã lỗi ' + code);
+      return await ff.readFile('out.mp4');
+    } finally {
+      ff.off('progress', onP);
+      ff.deleteFile('in').catch(() => {}); ff.deleteFile('out.mp4').catch(() => {});
+    }
+  };
+  const p = ffQueue.then(run, run);
+  ffQueue = p.catch(() => {});
+  return p;
+}
+
+async function fetchFirst(urls, onProgress) {
+  let lastErr;
+  for (const url of urls) {
     try {
       const res = await fetch(url, { referrerPolicy: 'no-referrer' });
       if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
@@ -146,22 +210,80 @@ async function download(note, i, li) {
       const reader = res.body.getReader(); const chunks = []; let got = 0;
       for (;;) {
         const { done, value } = await reader.read(); if (done) break;
-        chunks.push(value); got += value.length;
-        if (total) { bar.style.width = (got / total * 100).toFixed(1) + '%'; st.textContent = `Đang tải… ${(got/1048576).toFixed(1)} / ${(total/1048576).toFixed(1)} MB`; }
+        chunks.push(value); got += value.length; onProgress(got, total);
       }
       if (total && got !== total) throw new Error('thiếu dữ liệu');
-      const type = res.headers.get('content-type') || '';
-      const blob = new Blob(chunks, { type });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = `${fileName(note, i)}.${extOf(type, m.ext)}`;
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-      st.className = 'st ok'; st.textContent = `✔ Đã tải ${(got / 1048576).toFixed(1)} MB`; bar.style.width = '100%';
-      btn.disabled = false; return true;
-    } catch (e) { st.textContent = 'Đang thử lại…'; await sleep(600); }
+      return { chunks, got, type: res.headers.get('content-type') || '' };
+    } catch (e) { lastErr = e; onProgress(-1); await sleep(600); }
   }
-  st.className = 'st err'; st.innerHTML = '✖ Không tải được. Bấm <b>Mở</b> rồi lưu thủ công.';
-  btn.disabled = false; return false;
+  throw lastErr;
+}
+
+// Tải file trực tiếp từ CDN (CORS cho phép) → lưu với tên đẹp. Thử link dự phòng nếu lỗi.
+// Video H.265 được chuyển sang H.264 trước khi lưu.
+async function download(note, i, li) {
+  const m = note.media[i];
+  const st = li.querySelector('.st'), bar = li.querySelector('.bar > i'), btn = li.querySelector('button');
+  const setBar = (r) => { bar.style.width = (r * 100).toFixed(1) + '%'; };
+  btn.disabled = true; st.className = 'st'; st.textContent = 'Đang tải…'; li.querySelector('.bar').hidden = false; setBar(0);
+  const base = fileName(note, i);
+  let file;
+  try {
+    file = await fetchFirst([m.url, ...(m.fallback || [])], (got, total) => {
+      if (got < 0) { st.textContent = 'Đang thử link dự phòng…'; return; }
+      if (total) { setBar(got / total); st.textContent = `Đang tải… ${MB(got)} / ${MB(total)} MB`; }
+    });
+  } catch {
+    st.className = 'st err'; st.innerHTML = '✖ Không tải được. Bấm <b>Mở</b> rồi lưu thủ công.';
+    btn.disabled = false; return false;
+  }
+
+  if (m.kind !== 'video' && m.kind !== 'live') {
+    saveBlob(new Blob(file.chunks, { type: file.type }), `${base}.${extOf(file.type, m.ext)}`);
+    st.className = 'st ok'; st.textContent = `✔ Đã tải ${MB(file.got)} MB`; setBar(1);
+    btn.disabled = false; return true;
+  }
+
+  const u8 = new Uint8Array(await new Blob(file.chunks).arrayBuffer());
+  const codec = videoCodec(u8);
+  if (codec !== 'hvc1' && codec !== 'hev1') {
+    // Đã là H.264 (hoặc không nhận ra): lưu luôn với đuôi .mp4.
+    saveBlob(new Blob([u8], { type: 'video/mp4' }), `${base}.mp4`);
+    st.className = 'st ok'; st.textContent = `✔ Đã tải ${MB(u8.length)} MB`; setBar(1);
+    btn.disabled = false; return true;
+  }
+
+  // H.265 → H.264. Có nút "Lưu bản gốc" để bỏ qua bước chuyển.
+  const saveOriginal = (msg, cls) => {
+    saveBlob(new Blob([u8], { type: 'video/mp4' }), `${base}_H265.mp4`);
+    st.className = 'st ' + cls; st.textContent = msg; setBar(1); btn.disabled = false;
+  };
+  let skipped = false, skip;
+  const skipP = new Promise((r) => { skip = r; });
+  const t0 = Date.now();
+  st.className = 'st'; st.textContent = '';
+  const msg = document.createElement('span');
+  const skipBtn = document.createElement('button'); skipBtn.type = 'button'; skipBtn.textContent = 'Bỏ qua, lưu bản gốc H.265';
+  skipBtn.style.marginLeft = '6px';
+  skipBtn.onclick = () => { skipped = true; skip(); };
+  st.append(msg, skipBtn);
+  const show = (text) => { msg.textContent = text; };
+  try {
+    const out = await Promise.race([skipP, toH264(u8, (stage, r) => {
+      if (skipped) return;
+      if (stage === 'load') { setBar(0); show('Đang tải bộ chuyển đổi (~32 MB, chỉ lần đầu)…'); }
+      else { setBar(r); show(`Đang chuyển sang H.264 để mở được trên mọi máy… ${Math.round(r * 100)}% (${Math.round((Date.now() - t0) / 1000)}s)`); }
+    })]);
+    if (skipped) { stopFFmpeg(); saveOriginal('✔ Đã lưu bản gốc H.265 (mở bằng VLC nếu máy không phát được).', 'ok'); return true; }
+    saveBlob(new Blob([out], { type: 'video/mp4' }), `${base}.mp4`);
+    st.className = 'st ok'; st.textContent = `✔ Đã tải và chuyển sang H.264 (${MB(out.length)} MB)`; setBar(1);
+    btn.disabled = false; return true;
+  } catch (e) {
+    if (skipped) return true;
+    console.warn('[chuyển H.264]', e);
+    saveOriginal('⚠ Không chuyển được sang H.264 trên trình duyệt này. Đã lưu bản gốc H.265, mở bằng VLC nếu máy không phát được.', 'err');
+    return true;
+  }
 }
 
 function render(note) {
