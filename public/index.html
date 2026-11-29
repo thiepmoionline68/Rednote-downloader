@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Tải video, ảnh gốc chất lượng cao không logo từ Rednote / Xiaohongshu (小红书). Miễn phí, không cần đăng nhập.">
+<meta name="theme-color" content="#ff2442">
+<title>NoteSave – Tải video Rednote không logo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ff2442'/><path d='M16 7v13m-6-6 6 6 6-6M9 25h14' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+  :root { --bg:#f6f6f8; --card:#fff; --ink:#1d1d1f; --ink2:#62626a; --line:#e3e3e8; --brand:#ff2442; --soft:#fff1f3; --chip:#f1f1f4; --ok:#1a7f37; --err:#c62828; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111114; --card:#1b1b1f; --ink:#f1f1f4; --ink2:#a0a0a8; --line:#2d2d34; --soft:#2a1418; --chip:#26262c; --ok:#4ac26b; --err:#ff6b6b; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:760px; margin:0 auto; padding:28px 16px 48px; }
+  header { text-align:center; margin-bottom:22px; }
+  header h1 { margin:0; font-size:clamp(24px,5vw,32px); display:inline-flex; align-items:center; gap:10px; }
+  .logo { width:38px; height:38px; border-radius:11px; background:var(--brand); display:inline-grid; place-items:center; }
+  header p { margin:6px 0 0; color:var(--ink2); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
+  textarea { width:100%; min-height:96px; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:12px; resize:vertical; }
+  textarea:focus { outline:2px solid var(--brand); outline-offset:-1px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  button, .btn { font:inherit; font-size:15px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:8px 14px; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+  button:hover, .btn:hover { border-color:var(--ink2); }
+  button.primary { background:var(--brand); border-color:var(--brand); color:#fff; font-weight:600; padding:9px 20px; }
+  button:disabled { opacity:.5; cursor:default; }
+  #ts { margin-top:10px; }
+  .note { display:grid; grid-template-columns:132px 1fr; gap:14px; }
+  .thumb { width:132px; aspect-ratio:3/4; object-fit:cover; border-radius:12px; background:var(--chip); }
+  .note h3 { margin:0; font-size:16px; word-break:break-word; }
+  .meta { color:var(--ink2); font-size:13px; margin-top:2px; }
+  .media { list-style:none; padding:0; margin:10px 0 0; display:grid; gap:6px; }
+  .media li { display:flex; align-items:center; gap:6px; flex-wrap:wrap; background:var(--chip); border-radius:10px; padding:6px 6px 6px 12px; }
+  .media .lbl { flex:1; min-width:150px; font-size:14px; }
+  .media button, .media .btn { font-size:13px; padding:5px 10px; }
+  .tag { font-size:11px; padding:1px 7px; border-radius:99px; background:var(--card); border:1px solid var(--line); color:var(--ink2); margin-left:6px; }
+  .st { font-size:13px; width:100%; }
+  .st.ok { color:var(--ok); } .st.err { color:var(--err); }
+  .bar { height:4px; border-radius:4px; background:var(--line); overflow:hidden; width:100%; }
+  .bar > i { display:block; height:100%; width:0; background:var(--brand); transition:width .2s; }
+  .error { color:var(--err); }
+  .hint { color:var(--ink2); font-size:13px; }
+  .how { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:22px 0; }
+  .how div { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; font-size:14px; }
+  .how b { display:block; color:var(--brand); }
+  details { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:8px 0; font-size:15px; }
+  details summary { cursor:pointer; font-weight:600; }
+  footer { margin-top:28px; color:var(--ink2); font-size:13px; text-align:center; }
+  @media (max-width:600px) { .note { grid-template-columns:1fr; } .thumb { width:100%; max-height:300px; } .how { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="logo"><svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5v15m-7-7 7 7 7-7M8 26h16" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>NoteSave</h1>
+    <p>Tải video, ảnh gốc không logo từ Rednote / Xiaohongshu (小红书)</p>
+  </header>
+
+  <form class="card" id="form">
+    <textarea id="links" placeholder="Dán link hoặc nguyên đoạn chia sẻ từ app Rednote — mỗi bài một dòng" autofocus></textarea>
+    <div id="ts" hidden></div>
+    <div class="row">
+      <button class="primary" id="go" type="submit">Phân tích</button>
+      <button type="button" id="paste">Dán</button>
+      <button type="button" id="dlAll" disabled>Tải tất cả</button>
+      <span class="hint" id="status"></span>
+    </div>
+  </form>
+
+  <div id="results"></div>
+
+  <div class="how">
+    <div><b>1. Sao chép link</b>Trong app Rednote bấm <i>Chia sẻ → Sao chép link</i>, hoặc copy địa chỉ trên web.</div>
+    <div><b>2. Dán &amp; phân tích</b>Dán vào ô trên, bấm <i>Phân tích</i>. Dán được nhiều link, mỗi link một dòng.</div>
+    <div><b>3. Tải về</b>Bấm <i>Tải về</i> cho từng file, hoặc <i>Tải tất cả</i>.</div>
+  </div>
+
+  <details><summary>Hỗ trợ những link nào?</summary>
+    <p><code>xhslink.com/…</code> (link rút gọn từ app), <code>rednote.com/discovery/item/…</code>, <code>rednote.com/explore/…</code>, <code>xiaohongshu.com/explore/…</code>, và nguyên đoạn chữ chia sẻ có chứa link. Hãy giữ nguyên phần <code>xsec_token</code> trong link.</p></details>
+  <details><summary>Video tải về không mở được?</summary>
+    <p>Video gốc thường dùng chuẩn nén H.265 (HEVC): nét hơn và nhẹ hơn. Trên Windows, hãy mở bằng VLC hoặc cài "HEVC Video Extensions" từ Microsoft Store, hoặc tải bản H264 (nhãn "phụ").</p></details>
+  <details><summary>Trên iPhone lưu vào Ảnh thế nào?</summary>
+    <p>Sau khi bấm <i>Tải về</i>, file nằm trong app <b>Tệp</b> (Files) → Tải về. Mở file → nút Chia sẻ → <b>Lưu video / Lưu hình ảnh</b>. Hoặc bấm <i>Mở</i>, nhấn giữ video hoặc ảnh rồi chọn Lưu.</p></details>
+  <details><summary>Có lưu lại dữ liệu của tôi không?</summary>
+    <p>Không. Máy chủ chỉ đọc trang bài viết công khai để lấy link file. File được trình duyệt của bạn tải <b>trực tiếp</b> từ máy chủ của Rednote, không đi qua và không lưu trên trang này. Trang không dùng cookie, không yêu cầu đăng nhập.</p></details>
+  <details><summary>Báo "quá nhanh" hoặc "bị giới hạn tạm thời"?</summary>
+    <p>Để tránh bị Rednote chặn, mỗi người chỉ phân tích được vài link mỗi phút. Đợi một chút rồi thử lại.</p></details>
+
+  <footer>
+    <p>NoteSave là công cụ độc lập, <b>không liên kết</b> và không được xác nhận bởi Rednote / Xiaohongshu. "Rednote", "Xiaohongshu", "小红书" là nhãn hiệu của chủ sở hữu tương ứng.</p>
+    <p>Nội dung tải về thuộc bản quyền của tác giả. Chỉ dùng cho mục đích cá nhân, không đăng lại khi chưa được tác giả cho phép.</p>
+  </footer>
+</div>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const notes = [];
+let tsWidget = null;
+
+// ---- Cloudflare Turnstile (chỉ bật khi máy chủ có cấu hình) ----
+fetch('/api/config').then((r) => r.json()).then((cfg) => {
+  if (!cfg.turnstileSiteKey) return;
+  window.onTsLoad = () => {
+    $('#ts').hidden = false;
+    tsWidget = turnstile.render('#ts', { sitekey: cfg.turnstileSiteKey, size: 'flexible' });
+  };
+  const s = document.createElement('script');
+  s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTsLoad&render=explicit';
+  s.async = true; document.head.append(s);
+}).catch(() => {});
+
+async function tsToken() {
+  if (tsWidget === null) return undefined;
+  for (let i = 0; i < 40; i++) { const t = turnstile.getResponse(tsWidget); if (t) return t; await sleep(250); }
+  return undefined;
+}
+
+$('#paste').onclick = async () => { try { $('#links').value = await navigator.clipboard.readText(); } catch { $('#links').focus(); } };
+
+function safeName(s) { return String(s || '').replace(/[\\/:*?"<>|\r\n\t#]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'rednote'; }
+function fileName(note, i) {
+  const n = note.media.length > 1 ? `_${i + 1}` : '';
+  return `${note.noteId}_${safeName(note.title || note.author)}${n}`;
+}
+function extOf(type, fallback) {
+  if (!type) return fallback;
+  for (const [k, v] of [['mp4','mp4'],['png','png'],['webp','webp'],['heic','heic'],['jpeg','jpg'],['jpg','jpg']]) if (type.includes(k)) return v;
+  return fallback;
+}
+
+// Tải file trực tiếp từ CDN (CORS cho phép) → lưu với tên đẹp. Thử link dự phòng nếu lỗi.
+async function download(note, i, li) {
+  const m = note.media[i];
+  const st = li.querySelector('.st'), bar = li.querySelector('.bar > i'), btn = li.querySelector('button');
+  btn.disabled = true; st.className = 'st'; st.textContent = 'Đang tải…'; li.querySelector('.bar').hidden = false;
+  for (const url of [m.url, ...(m.fallback || [])]) {
+    try {
+      const res = await fetch(url, { referrerPolicy: 'no-referrer' });
+      if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+      const total = +res.headers.get('content-length') || 0;
+      const reader = res.body.getReader(); const chunks = []; let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        chunks.push(value); got += value.length;
+        if (total) { bar.style.width = (got / total * 100).toFixed(1) + '%'; st.textContent = `Đang tải… ${(got/1048576).toFixed(1)} / ${(total/1048576).toFixed(1)} MB`; }
+      }
+      if (total && got !== total) throw new Error('thiếu dữ liệu');
+      const type = res.headers.get('content-type') || '';
+      const blob = new Blob(chunks, { type });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `${fileName(note, i)}.${extOf(type, m.ext)}`;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+      st.className = 'st ok'; st.textContent = `✔ Đã tải ${(got / 1048576).toFixed(1)} MB`; bar.style.width = '100%';
+      btn.disabled = false; return true;
+    } catch (e) { st.textContent = 'Đang thử lại…'; await sleep(600); }
+  }
+  st.className = 'st err'; st.innerHTML = '✖ Không tải được. Bấm <b>Mở</b> rồi lưu thủ công.';
+  btn.disabled = false; return false;
+}
+
+function render(note) {
+  const cover = note.media.find((m) => m.kind === 'image');
+  const el = document.createElement('div');
+  el.className = 'card note';
+  el.innerHTML = `
+    ${cover ? `<img class="thumb" alt="" referrerpolicy="no-referrer">` : '<div class="thumb"></div>'}
+    <div>
+      <h3>${esc(note.title || '(không có tiêu đề)')}</h3>
+      <div class="meta">${esc(note.author)} · ${note.type === 'video' ? 'Video' : 'Ảnh'} · ${note.media.length} tệp</div>
+      <ul class="media">${note.media.map((m, i) => `
+        <li data-i="${i}">
+          <span class="lbl">${esc(m.label)}${m.alt ? '<span class="tag">phụ</span>' : ''}</span>
+          <button type="button">Tải về</button>
+          <a class="btn" target="_blank" rel="noopener noreferrer">Mở</a>
+          <div class="bar" hidden><i></i></div><span class="st"></span>
+        </li>`).join('')}</ul>
+    </div>`;
+  // Gán URL bằng thuộc tính DOM (không chèn chuỗi vào HTML).
+  if (cover) {
+    const img = el.querySelector('img.thumb');
+    const alts = [cover.url, ...(cover.fallback || [])];
+    let k = 0; img.onerror = () => { if (++k < alts.length) setTimeout(() => { img.src = alts[k]; }, 400); };
+    img.src = alts[0];
+  }
+  el.querySelectorAll('li').forEach((li) => {
+    const i = +li.dataset.i;
+    li.querySelector('a').href = note.media[i].url;
+    li.querySelector('button').onclick = () => download(note, i, li);
+  });
+  note.el = el;
+  return el;
+}
+
+$('#dlAll').onclick = async () => {
+  $('#dlAll').disabled = true;
+  for (const note of notes) for (const [i, m] of note.media.entries()) {
+    if (!m.alt) { await download(note, i, note.el.querySelector(`li[data-i="${i}"]`)); await sleep(400); }
+  }
+  $('#dlAll').disabled = false;
+};
+
+$('#form').onsubmit = async (e) => {
+  e.preventDefault();
+  const lines = [...new Set($('#links').value.split(/\n+/).map((s) => s.trim()).filter(Boolean))].slice(0, 20);
+  if (!lines.length) { $('#links').focus(); return; }
+  const out = $('#results'); out.innerHTML = ''; notes.length = 0;
+  $('#go').disabled = true; $('#dlAll').disabled = true;
+  for (const [k, line] of lines.entries()) {
+    $('#status').textContent = lines.length > 1 ? `Đang phân tích ${k + 1}/${lines.length}…` : 'Đang phân tích…';
+    let err;
+    try {
+      const token = await tsToken();
+      const r = await fetch('/api/parse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ share: line, token }) });
+      const d = await r.json().catch(() => ({ error: 'Máy chủ phản hồi không hợp lệ.' }));
+      if (tsWidget !== null) turnstile.reset(tsWidget);
+      if (!r.ok) throw new Error(d.error || ('Lỗi ' + r.status));
+      notes.push(d); out.append(render(d));
+    } catch (x) { err = x; }
+    if (err) {
+      const d = document.createElement('div'); d.className = 'card';
+      d.innerHTML = `<div class="error">✖ ${esc(err.message)}</div><div class="hint">${esc(line.slice(0, 160))}</div>`;
+      out.append(d);
+    }
+    if (k < lines.length - 1) await sleep(1500);
+  }
+  $('#status').textContent = '';
+  $('#go').disabled = false; $('#dlAll').disabled = !notes.length;
+};
+</script>
+</body>
+</html>
