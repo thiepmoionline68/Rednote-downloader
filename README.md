@@ -5,7 +5,8 @@ Bản web công khai của tool. Người dùng dán link rồi bấm tải, dù
 ```
 rednote-web/
 ├── public/index.html   ← giao diện (trang duy nhất)
-├── api/parse.js        ← API phân tích link (Vercel Function)
+├── api/parse.js        ← API phân tích link cho giao diện web (Vercel Function)
+├── api/info.js         ← API công khai GET /api/info?url=... trả JSON thông tin bài
 ├── api/config.js       ← cấu hình công khai (Turnstile site key)
 ├── lib/core.js         ← lõi đọc dữ liệu bài viết Rednote
 ├── lib/handler.js      ← giới hạn tần suất, bộ đệm, cầu dao chống bị chặn, Turnstile
@@ -119,6 +120,39 @@ Không đặt các biến này thì trang chạy bình thường, chỉ là khô
 | `TRUST_PROXY` | tắt | `1` khi `server.js` chạy sau reverse proxy |
 
 > Trên Vercel, giới hạn tần suất và bộ đệm nằm trong bộ nhớ của từng phiên bản hàm. Vì vậy chúng chỉ chặn được ở mức "cố gắng hết sức". Turnstile hoặc Vercel Firewall (Rate Limiting) chặn chắc hơn.
+
+---
+
+## API công khai: `GET /api/info`
+
+Nhận link (hoặc cả đoạn chữ chia sẻ) và trả JSON thông tin bài viết. Không cần key, cho phép CORS (`*`) nên gọi được từ script, server khác hay trình duyệt.
+
+```powershell
+curl "https://<domain-cua-ban>/api/info?url=https%3A%2F%2Fxhslink.com%2Fo%2Fxxxx"
+```
+
+Nhớ mã hoá URL (`encodeURIComponent`) khi truyền vào tham số `url`. Kết quả:
+
+```json
+{
+  "noteId": "6745...", "type": "video",
+  "title": "...", "desc": "...",
+  "author": { "name": "...", "id": "..." },
+  "time": 1732800000000, "likes": "1.2万",
+  "url": "https://www.xiaohongshu.com/explore/6745...",
+  "thumbnail": "https://sns-img-bd.xhscdn.com/...",
+  "video": { "url": "https://sns-video-bd.xhscdn.com/...", "fallback": ["..."] },
+  "streams": [{ "codec": "H265", "width": 1080, "height": 1920, "size": 12345678, "url": "...", "fallback": [] }],
+  "images": [],
+  "livePhotos": [],
+  "cached": false
+}
+```
+
+- `type`: `video` hoặc `normal` (bài ảnh). Với bài ảnh, `video` là `null`, `images` chứa từng ảnh `{url, fallback, width, height}`, `thumbnail` là ảnh đầu tiên.
+- `video.url` là bản gốc chất lượng cao nhất; nếu không tải được thì thử `fallback` hoặc `streams`.
+- Lỗi trả về `{"error": "..."}` với mã 400 (link sai / bài không đọc được), 429 (gọi quá nhanh, xem header `retry-after`), 502/503 (Rednote lỗi hoặc đang chặn).
+- Dùng chung giới hạn tần suất theo IP và bộ đệm với giao diện web, nhưng **không** qua Turnstile. Link CDN có thể hết hạn sau một thời gian, nên dùng hoặc tải sớm.
 
 ---
 

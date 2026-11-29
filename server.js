@@ -4,7 +4,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { handleParse, handleConfig } = require('./lib/handler');
+const { handleParse, handleInfo, handleConfig } = require('./lib/handler');
 
 const HOST = process.env.HOST || '127.0.0.1';
 const PORT = +process.env.PORT || 3000;
@@ -19,6 +19,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname === '/api/parse') return await handleParse(req, res);
+    if (url.pathname === '/api/info') return await handleInfo(req, res);
     if (url.pathname === '/api/config') return handleConfig(req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.statusCode = 405; return res.end(); }
     let p = decodeURIComponent(url.pathname);
