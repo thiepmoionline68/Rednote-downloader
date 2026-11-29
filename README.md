@@ -119,6 +119,16 @@ Không đặt các biến này thì trang chạy bình thường, chỉ là khô
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET` | trống | Bật chống bot Cloudflare Turnstile |
 | `HOST` / `PORT` | `127.0.0.1` / `3000` | Chỉ dùng cho `server.js` |
 | `TRUST_PROXY` | tắt | `1` khi `server.js` chạy sau reverse proxy |
+| `RED_COOKIE` | trống | Cookie web của một tài khoản Rednote đã đăng nhập. Có thì máy chủ đọc thêm trang bản PC để lấy bản **H.264 không logo** (luồng 258) cho nút "Tải nhanh" và trường `videoFast` của API |
+
+### Lấy `RED_COOKIE`
+
+1. **Dùng tài khoản phụ.** Máy chủ gọi Rednote nhiều lần bằng tài khoản này nên nó có thể bị hạn chế hoặc khoá.
+2. Đăng nhập tài khoản đó trên https://www.rednote.com bằng Chrome/Edge, mở DevTools (F12) → tab **Network**, tải lại trang, chọn một request tới `www.rednote.com`, rồi copy toàn bộ giá trị header **Cookie** trong phần Request Headers.
+3. Trên Vercel: **Settings → Environment Variables**, thêm `RED_COOKIE` với giá trị vừa copy, rồi **Redeploy**.
+4. Cookie hết hạn sau một thời gian. Khi đó trang vẫn chạy (quay về bản mobile, không có "Tải nhanh") và log Vercel có dòng `Có thể RED_COOKIE đã hết hạn`: lấy cookie mới và thay vào.
+
+Cookie là bí mật: không đưa vào code hay commit lên git. Máy chủ không ghi log hay trả cookie về cho người dùng.
 
 > Trên Vercel, giới hạn tần suất và bộ đệm nằm trong bộ nhớ của từng phiên bản hàm. Vì vậy chúng chỉ chặn được ở mức "cố gắng hết sức". Turnstile hoặc Vercel Firewall (Rate Limiting) chặn chắc hơn.
 
@@ -142,8 +152,12 @@ Nhớ mã hoá URL (`encodeURIComponent`) khi truyền vào tham số `url`. K�
   "time": 1732800000000, "likes": "1.2万",
   "url": "https://www.xiaohongshu.com/explore/6745...",
   "thumbnail": "https://sns-img-bd.xhscdn.com/...",
-  "video": { "url": "https://sns-video-bd.xhscdn.com/...", "fallback": ["..."] },
-  "streams": [{ "codec": "H265", "width": 1080, "height": 1920, "size": 12345678, "url": "...", "fallback": [] }],
+  "video": { "url": "https://sns-video-hw.xhscdn.com/...", "fallback": ["..."] },
+  "videoFast": { "url": "https://sns-v28.rednotecdn.com/stream/.../..._258.mp4", "fallback": [], "width": 576, "height": 1024, "size": 7430850 },
+  "streams": [
+    { "codec": "H264", "width": 576, "height": 1024, "size": 7430850, "streamType": 258, "watermark": false, "url": "...", "fallback": [] },
+    { "codec": "H264", "width": 576, "height": 1024, "size": 7641175, "streamType": 259, "watermark": true, "url": "...", "fallback": [] }
+  ],
   "images": [],
   "livePhotos": [],
   "cached": false
@@ -152,7 +166,9 @@ Nhớ mã hoá URL (`encodeURIComponent`) khi truyền vào tham số `url`. K�
 
 - `type`: `video` hoặc `normal` (bài ảnh). Với bài ảnh, `video` là `null`, `images` chứa từng ảnh `{url, fallback, width, height}`, `thumbnail` là ảnh đầu tiên.
 - `video.url` là bản gốc chất lượng cao nhất, không logo, thường nén **H.265 (HEVC)** và không có đuôi file: hãy lưu với đuôi `.mp4`. Nhiều máy Windows không phát được H.265 nếu chưa cài codec; muốn mở được mọi nơi thì phải tự chuyển sang H.264 (ví dụ `ffmpeg -i in -c:v libx264 -c:a aac out.mp4`).
-- `video.fallback`: các host khác của cùng file gốc, sau cùng là bản stream (đã nén lại, có thể có logo).
+- `video.fallback`: các host khác của cùng file gốc, sau cùng là bản stream (bản không logo đứng trước bản có logo).
+- `videoFast`: bản **H.264 không logo**, tải về mở được ngay ở mọi nơi nhưng thường độ phân giải thấp hơn bản gốc (ví dụ 576×1024). Chỉ có khi máy chủ đặt `RED_COOKIE`; không có thì là `null`.
+- `streams[].watermark`: `true` = có logo (luồng 259), `false` = không logo (luồng 258), `null` = chưa rõ. Đây là quan sát thực tế, Rednote có thể thay đổi.
 - Lỗi trả về `{"error": "..."}` với mã 400 (link sai / bài không đọc được), 429 (gọi quá nhanh, xem header `retry-after`), 502/503 (Rednote lỗi hoặc đang chặn).
 - Dùng chung giới hạn tần suất theo IP và bộ đệm với giao diện web, nhưng **không** qua Turnstile. Link CDN có thể hết hạn sau một thời gian, nên dùng hoặc tải sớm.
 
